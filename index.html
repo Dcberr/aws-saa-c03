@@ -4,11 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#17243d">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>AWS SAA-C03 | Luyện thi</title>
   <link rel="stylesheet" href="styles.css">
   <script defer src="questions.js"></script>
   <script defer src="topics.js"></script>
   <script defer src="lessons.js"></script>
+  <script defer src="sync.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -25,7 +27,10 @@
         <a href="#review" data-nav="review"><span aria-hidden="true">☆</span> Ôn lại</a>
         <a href="#history" data-nav="history"><span aria-hidden="true">◷</span> Lịch sử</a>
       </nav>
-      <div class="sidebar-footer"><span class="status-dot"></span> Luyện thi ngoại tuyến</div>
+      <div class="sidebar-footer">
+        <button type="button" id="open-sync" class="sync-link" aria-haspopup="dialog">⇄ Đồng bộ</button>
+        <span id="sync-summary" class="sync-summary">Trên thiết bị</span>
+      </div>
     </aside>
     <main id="main" tabindex="-1"></main>
   </div>
@@ -39,6 +44,27 @@
         <button class="button primary" id="dialog-confirm" value="confirm"></button>
       </div>
     </form>
+  </dialog>
+  <dialog id="sync-dialog" aria-labelledby="sync-title">
+    <h2 id="sync-title">Đồng bộ tiến độ</h2>
+    <p id="sync-status" role="status"></p>
+    <form id="sync-form">
+      <p>Để kết nối thiết bị, tạo token GitHub giới hạn cho kho tiến độ riêng tư.</p>
+      <ol>
+        <li><a href="https://github.com/settings/personal-access-tokens/new?name=AWS+SAA-C03+Progress&amp;target_name=Dcberr&amp;expires_in=30&amp;contents=write" target="_blank" rel="noopener noreferrer">Tạo fine-grained token trên GitHub</a>.</li>
+        <li>Trong <strong>Repository access</strong>, chọn <strong>Only select repositories</strong> và chỉ thêm <strong>aws-saa-c03-progress</strong>. Kiểm tra quyền <strong>Contents: Read and write</strong>.</li>
+        <li>Dán token vào ô dưới và bấm <strong>Kết nối</strong>. Trên máy khác, thực hiện lại bước kết nối với cùng kho.</li>
+      </ol>
+      <label for="sync-token">Token GitHub</label>
+      <input type="password" id="sync-token" autocomplete="off" spellcheck="false" required>
+      <p class="sync-note">Token được giữ trong phiên của tab này và chỉ gửi đến API GitHub.</p>
+      <button class="button primary" type="submit">Kết nối</button>
+    </form>
+    <div id="sync-controls" class="card-actions" hidden>
+      <button class="button primary" id="sync-now" type="button">Đồng bộ ngay</button>
+      <button class="button secondary" id="sync-disconnect" type="button">Ngắt kết nối</button>
+    </div>
+    <form method="dialog" class="dialog-actions"><button class="button secondary">Đóng</button></form>
   </dialog>
   <div id="storage-warning" role="status" hidden>Trình duyệt không lưu được tiến độ. Hãy giữ trang này mở trong lúc làm bài.</div>
 </body>

@@ -11,7 +11,8 @@ const domainNames = {
 };
 const number = new Intl.NumberFormat('vi-VN');
 const dateTime = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeStyle: 'short' });
-let state = { active: null, history: [], flags: {} };
+let state = emptyProgress();
+let syncBase = emptyProgress();
 let reviewFilter = 'all';
 let topicSearch = '';
 let resultIndex = 0;
@@ -19,18 +20,26 @@ let pendingConfirmation;
 
 try {
   const saved = localStorage.getItem(storageKey);
-  if (saved) state = JSON.parse(saved);
+  if (saved) {
+    const { cloudBase, ...progress } = JSON.parse(saved);
+    syncBase = cloudBase || syncBase;
+    state = { ...state, ...progress };
+  }
 } catch {
   document.querySelector('#storage-warning').hidden = false;
 }
-state.study ??= {};
 
-function save() {
+function persistProgress() {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(state));
+    localStorage.setItem(storageKey, JSON.stringify({ ...state, cloudBase: syncBase }));
   } catch {
     document.querySelector('#storage-warning').hidden = false;
   }
+}
+
+function save() {
+  persistProgress();
+  queueProgressSync();
 }
 
 function currentRoute() {
@@ -92,7 +101,7 @@ function newAttempt(ids, mode, { exam = null, topic = null } = {}) {
   const start = () => {
     const now = Date.now();
     state.active = {
-      id: String(now), exam, topic, mode, ids, index: 0, answers: {}, checked: {},
+      id: crypto.randomUUID(), exam, topic, mode, ids, index: 0, answers: {}, checked: {},
       started: now, deadline: mode === 'timed' ? now + examMinutes * 60000 : null
     };
     save();
@@ -146,6 +155,7 @@ function dashboard() {
       </div></article>`;
   }).join('');
   const active = state.active;
+  const recentLesson = topicById[state.resumeLesson];
   return `<section class="hero">
     <div class="hero-art" aria-hidden="true"></div>
     <div class="exam-code">AWS CERTIFIED · SAA-C03</div>
@@ -153,6 +163,7 @@ function dashboard() {
     <p>${active ? `${attemptTitle(active)} đang làm · ${answeredCount(active)}/${active.ids.length} câu đã chọn đáp án` : 'Xem lời giải từng câu khi luyện tập hoặc làm đề có giới hạn thời gian.'}</p>
     <div class="card-actions">
       ${active ? '<a href="#quiz" class="button accent">Tiếp tục bài đang làm →</a>' : '<a href="#exam-list" class="button accent" data-action="find-exams">Chọn đề luyện thi ↓</a>'}
+      ${recentLesson ? `<a href="#lesson/${recentLesson.id}" class="button secondary">Học tiếp ${escapeHtml(recentLesson.name)} →</a>` : ''}
       <a href="#topics" class="button secondary">Học và luyện theo chủ đề →</a>
     </div>
   </section>
@@ -629,6 +640,7 @@ main.addEventListener('change', event => {
 window.addEventListener('hashchange', () => {
   reviewFilter = 'all';
   resultIndex = 0;
+  rememberLesson();
   renderPage();
   window.scrollTo(0, 0);
   main.focus({ preventScroll: true });
@@ -656,4 +668,6 @@ document.addEventListener('keydown', event => {
 
 setInterval(updateClock, 250);
 document.addEventListener('visibilitychange', updateClock);
+rememberLesson();
 renderPage();
+initializeProgressSync();
